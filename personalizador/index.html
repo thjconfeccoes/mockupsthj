@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Personalize sua Camiseta - THJ</title>
+<link rel="preconnect" href="https://cdnjs.cloudflare.com" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.0/fabric.min.js"></script>
+<style>
+  :root{
+    --bg:#121212; --card:#1f1f1f; --text:#f5f5f5; --muted:#aaaaaa; --brand:#0ea5e9; --line:#2a2a2a;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,Arial,Helvetica,sans-serif}
+  header{background:var(--card);border-bottom:1px solid var(--line);padding:18px 0;margin-bottom:20px;text-align:center}
+  header h1{margin:0;font-size:22px;font-weight:800;letter-spacing:.3px}
+  .wrap{max-width:1200px;margin:0 auto;padding:0 16px}
+  .stepbar{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0 22px}
+  .step{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-weight:600}
+  .grid{display:grid;grid-template-columns:320px 1fr 320px;gap:16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+  .card h3{margin:0 0 10px;font-size:15px;letter-spacing:.2px}
+  .swatches{display:flex;flex-wrap:wrap;gap:8px}
+  .swatch{width:34px;height:34px;border-radius:999px;border:2px solid #fff;box-shadow:0 0 0 1px #555;cursor:pointer}
+  .swatch[data-name="preto"]{background:#000}
+  .swatch[data-name="marinho"]{background:#001f4d}
+  .swatch[data-name="branco"]{background:#fff}
+  .swatch[data-name="offwhite"]{background:#f8f8f0}
+  .swatch[data-name="mescla"]{background:#bfbfbf}
+  .swatch[data-name="vermelho"]{background:#d10000}
+  .swatch[data-name="bege"]{background:#f5deb3}
+  .swatch[data-name="verde"]{background:#0a7a37}
+  .side{display:flex;gap:8px;flex-wrap:wrap}
+  .btn{padding:10px 12px;border:1px solid var(--line);background:var(--card);border-radius:10px;cursor:pointer;font-weight:600;color:var(--text)}
+  .btn:hover{border-color:#3b3b3b}
+  .btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+  .row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+  .muted{color:var(--muted);font-size:12px}
+  .footer-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .toggle{display:flex;align-items:center;gap:8px;font-size:13px}
+  input[type="range"]{width:100%}
+  .kbd{font-family:ui-monospace,Menlo,Consolas,monospace;border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:1px 6px;font-size:12px;background:#111;color:#ddd}
+  .canvas-wrap{display:flex;justify-content:center;align-items:center}
+  canvas{background:#111;border-radius:12px;border:1px solid var(--line)}
+  footer{margin-top:32px;background:var(--card);border-top:1px solid var(--line);padding:16px;text-align:center;color:var(--muted);font-size:14px}
+  @media (max-width: 1024px){ .grid{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+  <header><h1>Personalize sua Camiseta - THJ</h1></header>
+
+  <div class="wrap">
+    <div class="stepbar">
+      <div class="step">1) Escolha cor e lado</div>
+      <div class="step">2) Envie sua arte e ajuste</div>
+      <div class="step">3) Salve o preview</div>
+    </div>
+
+    <div class="grid">
+      <!-- ESQUERDA -->
+      <aside class="card">
+        <h3>Cores</h3>
+        <div class="swatches" id="swatches"></div>
+        <div class="row" style="margin-top:14px">
+          <h3 style="margin:0">Lado da peça</h3>
+          <div class="side" style="width:100%">
+            <button class="btn" id="btnFrente">Frente</button>
+            <button class="btn" id="btnCostas">Costas</button>
+          </div>
+        </div>
+        <div class="row">
+          <label class="toggle"><input type="checkbox" id="toggleSafe" checked/> Mostrar área segura</label>
+          <label class="toggle"><input type="checkbox" id="toggleGrid"/> Mostrar grid</label>
+        </div>
+        <div class="muted">Se uma imagem não aparecer, confira se existe em <span class="kbd">/mockups/</span> (nomes minúsculos e <span class="kbd">.png</span>).</div>
+      </aside>
+
+      <!-- CENTRO -->
+      <main class="card canvas-wrap">
+        <canvas id="cvs" width="540" height="660"></canvas>
+      </main>
+
+      <!-- DIREITA -->
+      <aside class="card">
+        <h3>Arte (logo/estampa)</h3>
+        <input type="file" id="file" accept="image/*" />
+        <div class="row">
+          <button class="btn" id="presetPeito">Logo no peito</button>
+          <button class="btn" id="presetCentroFrente">Centro (frente)</button>
+          <button class="btn" id="presetCentroCostas">Centro (costas)</button>
+        </div>
+        <div class="row">
+          <button class="btn" id="centerX">Centralizar H</button>
+          <button class="btn" id="centerY">Centralizar V</button>
+          <button class="btn" id="rotMinus">Girar -10°</button>
+          <button class="btn" id="rotPlus">Girar +10°</button>
+          <button class="btn" id="flipX">Espelhar</button>
+        </div>
+        <div class="row">
+          <label class="muted">Tamanho</label>
+          <input type="range" id="scale" min="20" max="260" value="140" />
+        </div>
+        <div class="row">
+          <label class="muted">Opacidade</label>
+          <input type="range" id="opacity" min="20" max="100" value="100" />
+        </div>
+        <div class="row">
+          <button class="btn" id="lock">Bloquear</button>
+          <button class="btn" id="unlock">Desbloquear</button>
+          <button class="btn" id="deleteObj">Remover</button>
+          <button class="btn" id="clearAll">Limpar</button>
+        </div>
+        <div class="footer-actions">
+          <button class="btn" id="undo">Desfazer</button>
+          <button class="btn" id="redo">Refazer</button>
+          <button class="btn primary" id="download">Baixar Preview</button>
+        </div>
+        <div class="muted" style="margin-top:6px">Atalhos: <span class="kbd">Del</span> remove.</div>
+      </aside>
+    </div>
+  </div>
+
+  <footer>
+    CNPJ: 44.715.396/0001-29 &nbsp;•&nbsp; Telefone: (47) 99136-4469
+  </footer>
+
+<script>
+  // ---------- Config ----------
+  const COLORS = ["preto","marinho","branco","offwhite","mescla","vermelho","bege","verde"];
+  let currentColor = "marinho";
+  let currentSide  = "frente";
+
+  const canvas = new fabric.Canvas('cvs', { selection:true, preserveObjectStacking:true });
+  let errorMsg = null;
+
+  // Área segura
+  const SAFE = new fabric.Rect({
+    left:120, top:140, width:300, height:380,
+    fill:'rgba(0,0,0,0)', stroke:'#0ea5e9', strokeWidth:2, strokeDashArray:[8,8],
+    selectable:false, evented:false, excludeFromExport:true
+  });
+
+  // Grid
+  let gridGroup = null;
+  function buildGrid(spacing=30){
+    const lines=[];
+    for (let x=spacing; x<canvas.width; x+=spacing)
+      lines.push(new fabric.Line([x,0,x,canvas.height], { stroke:'#2a2a2a', selectable:false, evented:false, excludeFromExport:true }));
+    for (let y=spacing; y<canvas.height; y+=spacing)
+      lines.push(new fabric.Line([0,y,canvas.width,y], { stroke:'#2a2a2a', selectable:false, evented:false, excludeFromExport:true }));
+    gridGroup = new fabric.Group(lines, { selectable:false, evented:false, excludeFromExport:true });
+    canvas.add(gridGroup); gridGroup.sendToBack();
+    // mantém BG no fundo
+    const bg = canvas.backgroundImage; if (bg) bg.sendToBack();
+  }
+
+  // Caminho absoluto + fallback de extensão
+  function shirtBase(){ return `/mockups/camiseta-${currentColor}-${currentSide}`; }
+
+  function renderBG(){
+    const base = shirtBase();
+    const tries = [`${base}.png`, `${base}.PNG`, `${base}.jpg`, `${base}.jpeg`, `${base}.webp`];
+
+    function tryNext(i){
+      if(i>=tries.length){ showBGError(base); return; }
+      fabric.Image.fromURL(tries[i] + `?v=${Date.now()}`, (img)=>{
+        // remove erro se existir
+        if(errorMsg){ canvas.remove(errorMsg); errorMsg=null; }
+        const scale = Math.min(canvas.width / img.width, canvas.height / img.height);
+        img.scaleX = img.scaleY = scale;
+        canvas.setBackgroundImage(img, canvas.renderAll.bind(canvas), { originX:'left', originY:'top' });
+      }, { crossOrigin:'anonymous' }, ()=> tryNext(i+1));
+    }
+    tryNext(0);
+  }
+
+  function showBGError(baseSrc){
+    if(errorMsg){ canvas.remove(errorMsg); }
+    canvas.setBackgroundImage(null, canvas.renderAll.bind(canvas));
+    errorMsg = new fabric.Textbox(
+      `Não encontrei a imagem:\n${baseSrc}.(png/jpg/webp)`,
+      { left:40, top:300, width:460, fontSize:14, fill:'#e11d48', textAlign:'center',
+        selectable:false, evented:false, excludeFromExport:true }
+    );
+    canvas.add(errorMsg); errorMsg.bringToFront();
+  }
+
+  function ensureGuides(){
+    // área segura
+    if (document.getElementById('toggleSafe').checked){
+      if (!canvas.getObjects().includes(SAFE)) canvas.add(SAFE);
+      SAFE.bringToFront();
+    } else { canvas.remove(SAFE); }
+    // grid
+    if (document.getElementById('toggleGrid').checked){
+      if (!gridGroup) buildGrid();
+    } else {
+      if (gridGroup){ canvas.remove(gridGroup); gridGroup=null; }
+    }
+    canvas.renderAll();
+  }
+
+  // swatches
+  const swWrap = document.getElementById('swatches');
+  COLORS.forEach(c=>{
+    const b=document.createElement('button');
+    b.className='swatch'; b.dataset.name=c; b.title=c;
+    b.onclick=()=>{ currentColor=c; renderBG(); };
+    swWrap.appendChild(b);
+  });
+
+  // lado
+  document.getElementById('btnFrente').onclick=()=>{ currentSide='frente'; renderBG(); };
+  document.getElementById('btnCostas').onclick=()=>{ currentSide='costas'; renderBG(); };
+
+  // upload
+  document.getElementById('file').addEventListener('change', (e)=>{
+    const f=e.target.files[0]; if(!f) return;
+    const r=new FileReader();
+    r.onload=()=>{
+      fabric.Image.fromURL(r.result,(img)=>{
+        img.set({ left: SAFE.left + SAFE.width/2 - 70, top: SAFE.top + 30,
+                  cornerStyle:'circle', transparentCorners:false });
+        img.scaleToWidth(140);
+        canvas.add(img); img.bringToFront(); SAFE.bringToFront();
+        pushState();
+      });
+    };
+    r.readAsDataURL(f);
+  });
+
+  // sliders
+  const scaleEl=document.getElementById('scale');
+  const opEl=document.getElementById('opacity');
+  scaleEl.oninput=()=>{
+    const o=canvas.getActiveObject(); if(!o) return;
+    o.scaleToWidth(parseInt(scaleEl.value,10)); o.setCoords(); canvas.renderAll();
+  };
+  opEl.oninput=()=>{
+    const o=canvas.getActiveObject(); if(!o) return;
+    o.opacity=parseInt(opEl.value,10)/100; canvas.renderAll();
+  };
+
+  // ações
+  function centerInSafe(o){ o.left = SAFE.left + (SAFE.width - o.getScaledWidth())/2;
+                            o.top  = SAFE.top  + (SAFE.height - o.getScaledHeight())/2; o.setCoords(); }
+  document.getElementById('centerX').onclick=()=>{ const o=canvas.getActiveObject(); if(!o) return;
+    o.left = SAFE.left + (SAFE.width - o.getScaledWidth())/2; o.setCoords(); canvas.renderAll(); pushState(); };
+  document.getElementById('centerY').onclick=()=>{ const o=canvas.getActiveObject(); if(!o) return;
+    o.top  = SAFE.top  + (SAFE.height - o.getScaledHeight())/2; o.setCoords(); canvas.renderAll(); pushState(); };
+  document.getElementById('rotMinus').onclick=()=>{ const o=canvas.getActiveObject(); if(!o) return; o.angle-=10; o.setCoords(); canvas.renderAll(); pushState(); };
+  document.getElementById('rotPlus').onclick=()=>{ const o=canvas.getActiveObject(); if(!o) return; o.angle+=10; o.setCoords(); canvas.renderAll(); pushState(); };
+  document.getElementById('flipX').onclick=()=>{ const o=canvas.getActiveObject(); if(!o) return; o.flipX=!o.flipX; canvas.renderAll(); pushState(); };
+  document.getElementById('lock').onclick=()=>{ const o=canvas.getActiveObject(); if(!o) return;
+    o.lockMovementX=o.lockMovementY=o.lockScalingX=o.lockScalingY=o.lockRotation=true; o.hasControls=false; canvas.renderAll(); };
+  document.getElementById('unlock').onclick=()=>{ const o=canvas.getActiveObject(); if(!o) return;
+    o.lockMovementX=o.lockMovementY=o.lockScalingX=o.lockScalingY=o.lockRotation=false; o.hasControls=true; canvas.renderAll(); };
+  document.getElementById('deleteObj').onclick=()=>{ const o=canvas.getActiveObject(); if(!o) return; canvas.remove(o); pushState(); };
+  document.getElementById('clearAll').onclick=()=>{ canvas.getObjects().forEach(o=>{ if(o!==SAFE && o!==gridGroup && o!==errorMsg) canvas.remove(o); }); ensureGuides(); pushState(); };
+
+  // presets
+  document.getElementById('presetPeito').onclick=()=>{ const o=canvas.getActiveObject(); if(!o) return;
+    o.scaleToWidth(120); centerInSafe(o); o.top=SAFE.top+28; o.setCoords(); canvas.renderAll(); pushState(); };
+  document.getElementById('presetCentroFrente').onclick=()=>{ const o=canvas.getActiveObject(); if(!o || currentSide!=='frente') return;
+    o.scaleToWidth(240); centerInSafe(o); canvas.renderAll(); pushState(); };
+  document.getElementById('presetCentroCostas').onclick=()=>{ const o=canvas.getActiveObject(); if(!o || currentSide!=='costas') return;
+    o.scaleToWidth(240); centerInSafe(o); canvas.renderAll(); pushState(); };
+
+  // undo/redo
+  const history=[]; let hIndex=-1; let blocking=false;
+  function pushState(){
+    if(blocking) return;
+    const json=canvas.toDatalessJSON(['excludeFromExport']);
+    history.splice(hIndex+1); history.push(json); hIndex=history.length-1;
+  }
+  function loadState(i){
+    if(i<0 || i>=history.length) return;
+    blocking=true;
+    canvas.loadFromJSON(history[i], ()=>{
+      blocking=false;
+      ensureGuides(); renderBG(); canvas.renderAll();
+    });
+  }
+  document.getElementById('undo').onclick=()=>{ if(hIndex>0){ hIndex--; loadState(hIndex); } };
+  document.getElementById('redo').onclick=()=>{ if(hIndex<history.length-1){ hIndex++; loadState(hIndex); } };
+
+  // toggles
+  document.getElementById('toggleSafe').onchange=ensureGuides;
+  document.getElementById('toggleGrid').onchange=ensureGuides;
+
+  // download
+  document.getElementById('download').onclick=()=>{
+    const dataURL=canvas.toDataURL({format:'png',quality:1,multiplier:1});
+    const a=document.createElement('a');
+    a.download=`camiseta-${currentColor}-${currentSide}-preview.png`;
+    a.href=dataURL; a.click();
+  };
+
+  // tecla Delete
+  document.addEventListener('keydown',(e)=>{
+    if(e.key==='Delete'){ const o=canvas.getActiveObject(); if(o && o!==SAFE){ canvas.remove(o); pushState(); } }
+  });
+
+  // init
+  renderBG();
+  canvas.add(SAFE);
+  ensureGuides();
+  pushState();
+</script>
+</body>
+</html>
